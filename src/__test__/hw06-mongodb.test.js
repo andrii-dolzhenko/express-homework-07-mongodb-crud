@@ -113,6 +113,8 @@ describe('HW06 MongoDB Atlas articles', () => {
 
     expect(collection).toHaveBeenCalledExactlyOnceWith('articles')
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
+      limit: 100,
       projection: {
         _id: 1,
         title: 1,

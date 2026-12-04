@@ -361,6 +361,7 @@ describe('HW07 MongoDB update and replace operations', () => {
 
     expect(response.status).toBe(503)
     expect(response.text).not.toContain('PRIVATE_UPDATE_ERROR')
+    expect(response.body.warning).toBe('Write outcome may be uncertain. Check the database before retrying.')
     expect(updateMany).toHaveBeenCalledTimes(1)
   })
 

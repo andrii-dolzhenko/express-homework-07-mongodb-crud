@@ -309,6 +309,7 @@ describe('HW07 MongoDB delete operations', () => {
 
     expect(response.status).toBe(503)
     expect(response.text).not.toContain('PRIVATE_DELETE_ERROR')
+    expect(response.body.warning).toBe('Write outcome may be uncertain. Check the database before retrying.')
   })
 
   test('does not retry failed bulk deletion', async () => {
@@ -321,6 +322,7 @@ describe('HW07 MongoDB delete operations', () => {
 
     expect(response.status).toBe(503)
     expect(response.text).not.toContain('PRIVATE_BULK_DELETE_ERROR')
+    expect(response.body.warning).toBe('Write outcome may be uncertain. Check the database before retrying.')
     expect(deleteMany).toHaveBeenCalledTimes(1)
   })
 

@@ -10,7 +10,8 @@ function handleDatabaseError(error, res) {
   }
 
   return res.status(503).json({
-    error: 'Database unavailable'
+    error: 'Database unavailable',
+    warning: 'Write outcome may be uncertain. Check the database before retrying.'
   })
 }
 
@@ -236,6 +237,7 @@ export async function searchDatabaseArticles(req, res) {
   try {
     const records = await database.collection('articles')
       .find(req.validatedFilter, {
+        sort: { _id: 1 },
         projection: req.validatedProjection
       })
       .limit(SEARCH_LIMIT)

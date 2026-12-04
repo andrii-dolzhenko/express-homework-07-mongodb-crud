@@ -341,6 +341,18 @@ describe('HW07 database client behaviour', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  test('reports an uncertain write outcome after HTTP 503 without a warning', async () => {
+    await mount()
+    fetchMock.mockResolvedValueOnce(httpResponse(503, { error: 'Database unavailable' }))
+
+    submit('db-operation-form')
+    await settle()
+
+    expect(get('db-feedback').textContent)
+      .toBe('Write outcome may be uncertain. Check the database before retrying.')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   test('reports an uncertain write outcome after network failure', async () => {
     await mount()
 

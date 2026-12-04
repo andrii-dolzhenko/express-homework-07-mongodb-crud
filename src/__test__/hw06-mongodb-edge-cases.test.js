@@ -154,6 +154,8 @@ describe('HW06 MongoDB edge cases', () => {
     expect(response.status).toBe(200)
 
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
+      limit: 100,
       projection: {
         _id: 1,
         title: 1,
