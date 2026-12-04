@@ -130,14 +130,18 @@ function disableServerControls(document) {
   update('.demo-intro .lead',
     'Explore the Express interface and sample database documents. Live MongoDB Atlas, authentication and server-side sessions require the locally running application.')
   update('#database-title', 'MongoDB Atlas preview')
+  update('#database-title ~ .status-meta div:last-child dd', 'Static read-only preview')
   update('#database-title + p',
     'Sample documents demonstrate the database interface. No live Atlas connection is used.')
   update('a.quick-link[href="/articles/database"] small',
     'Static sample documents')
+  update('#access-title', 'Protected access preview')
+  update('#session-title', 'Visit counter preview')
+  update('#session-title + p', 'The live visit counter requires local Express.')
   update('#auth-state-label', 'Preview mode — not signed in')
   update('#auth-state-detail',
     'No authentication request is sent in this preview. Start Express locally to register, sign in, or verify your Passport session.')
-  update('#auth-response', 'Static preview: no live API response.\nRun npm start locally to test GET /auth/me.')
+  update('#auth-response', 'Static preview: no live API response.\nRun yarn start locally to test GET /auth/me.')
   update('#access-feedback', 'Authentication and protected routes require local Express.')
   update('#auth-feedback', 'Registration and sign-in are disabled on GitHub Pages.')
   update('#session-feedback', 'The visit counter requires an Express server.')
@@ -158,7 +162,7 @@ function disableServerControls(document) {
   if (authPanel) {
     const note = document.createElement('p')
     note.className = 'preview-disabled-note'
-    note.textContent = 'Live registration and login are available after running npm start.'
+    note.textContent = 'Live registration and login are available after running yarn start.'
     authPanel.append(note)
   }
 }
@@ -204,6 +208,24 @@ function prepare(html, isDashboard = false) {
     const feedback = document.querySelector('#db-feedback')
     if (feedback) {
       feedback.textContent = 'Queries and write operations require the local server.'
+    }
+
+    const staticText = {
+      '.db-session .db-hint': 'Session renewal is available only in the local application.',
+      '.db-session a.db-button': 'View authentication preview',
+      '#db-query-title + .db-hint': 'Search and projection require local Express.',
+      '#db-operation-title + .db-hint': 'Document operations are disabled in this static preview.',
+      '#db-operation-hint': 'Run yarn start locally to load and execute example requests.',
+      '#db-request': 'Example: GET /articles/database/search',
+      '#db-response': 'Static preview: no live API response.',
+      '.db-inspector a.db-button': 'Reload sample documents',
+      '.db-inspector a.db-button + .db-hint': 'These sample cards do not reflect live database changes.',
+      '[aria-labelledby="records-title"] > .db-hint': 'Showing three sample documents.'
+    }
+    for (const [selector, message] of Object.entries(staticText)) {
+      const node = document.querySelector(selector)
+      if (!node) throw new Error('Missing database preview element: ' + selector)
+      node.textContent = message
     }
 
     for (const element of document.querySelectorAll(
@@ -294,6 +316,9 @@ try {
   await mkdir(OUTPUT, { recursive: true })
   await cp(resolve('src/public'), join(OUTPUT, 'assets'), { recursive: true })
   await cp(resolve('src/public/favicon.ico'), join(OUTPUT, 'favicon.ico'))
+  for (const name of ['demo.js', 'database.js']) {
+    await rm(join(OUTPUT, 'assets/js', name))
+  }
 
   const cssFile = join(OUTPUT, 'assets/css/styles.css')
   await writeFile(cssFile, (await readFile(cssFile, 'utf8')) + previewCss, 'utf8')

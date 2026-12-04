@@ -210,7 +210,9 @@
           ? 'Query completed.'
           : 'Write completed. Refresh the document cards to see changes.'
         : result.body?.warning
-          || 'Request failed. Review the HTTP response before retrying.'
+          || (method !== 'GET' && result.status >= 500
+            ? 'Write outcome may be uncertain. Check the database before retrying.'
+            : 'Request failed. Review the HTTP response before retrying.')
     } catch {
       get('db-response').textContent = 'Server unavailable.'
 

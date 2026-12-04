@@ -228,6 +228,7 @@ describe('HW07 MongoDB create operations', () => {
 
     expect(response.status).toBe(503)
     expect(response.text).not.toContain('PRIVATE_DATABASE_ERROR')
+    expect(response.body.warning).toBe('Write outcome may be uncertain. Check the database before retrying.')
   })
 
   test('returns 409 for duplicate document conflicts', async () => {

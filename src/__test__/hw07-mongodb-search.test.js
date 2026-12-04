@@ -61,6 +61,7 @@ describe('HW07 MongoDB search and projection', () => {
 
     expect(collection).toHaveBeenCalledExactlyOnceWith('articles')
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
       projection: FULL_PROJECTION
     })
 
@@ -81,7 +82,7 @@ describe('HW07 MongoDB search and projection', () => {
 
     expect(find).toHaveBeenCalledExactlyOnceWith(
       { [field]: value },
-      { projection: FULL_PROJECTION }
+      { sort: { _id: 1 }, projection: FULL_PROJECTION }
     )
   })
 
@@ -99,6 +100,7 @@ describe('HW07 MongoDB search and projection', () => {
       category: 'Database',
       author: 'Express Studio'
     }, {
+      sort: { _id: 1 },
       projection: FULL_PROJECTION
     })
   })
@@ -125,6 +127,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(response.status).toBe(200)
 
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
       projection: {
         _id: 1,
         title: 1,
@@ -147,6 +150,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(response.status).toBe(200)
 
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
       projection: {
         title: 1,
         _id: 0
@@ -166,6 +170,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(response.status).toBe(200)
 
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
       projection: { _id: 1 }
     })
 
@@ -180,6 +185,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(response.status).toBe(200)
 
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
       projection: {
         _id: 1,
         title: 1,
@@ -200,6 +206,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(response.status).toBe(200)
 
     expect(find).toHaveBeenCalledExactlyOnceWith({}, {
+      sort: { _id: 1 },
       projection: {
         title: 1,
         category: 1,
@@ -226,6 +233,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(find).toHaveBeenCalledExactlyOnceWith({
       category: 'Database'
     }, {
+      sort: { _id: 1 },
       projection: {
         _id: 1,
         title: 1,
@@ -303,6 +311,7 @@ describe('HW07 MongoDB search and projection', () => {
     expect(find).toHaveBeenCalledExactlyOnceWith({
       category: value
     }, {
+      sort: { _id: 1 },
       projection: FULL_PROJECTION
     })
   })

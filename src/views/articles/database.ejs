@@ -82,7 +82,7 @@
               <section class="db-panel" aria-labelledby="db-query-title">
                 <p class="db-eyebrow">01 / READ</p>
                 <h2 id="db-query-title">Query &amp; Projection</h2>
-                <p class="db-hint">Use exact-match filters. Leave them empty to read all available documents.</p>
+                <p class="db-hint">Use exact-match filters. Leave them empty to read up to 100 documents.</p>
 
                 <form id="db-query-form">
                   <fieldset id="db-query-fields" disabled>
@@ -162,6 +162,8 @@
             <h2 id="records-title">Database documents</h2>
             <span class="count"><%= articles.length %> <%= articles.length === 1 ? 'document' : 'documents' %></span>
           </div>
+
+          <p class="db-hint">Showing up to 100 documents, ordered by ObjectId.</p>
 
           <% if (articles.length) { %>
             <ul class="record-grid">

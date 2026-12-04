@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/test.yml)
 [![GitHub Pages](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/deploy-pages.yml/badge.svg?branch=main)](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud/actions/workflows/deploy-pages.yml)
-![Tests](https://img.shields.io/badge/tests-386%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-387%20passed-brightgreen)
 ![Line Coverage](https://img.shields.io/badge/line%20coverage-96.93%25-brightgreen)
 ![HTML Validation](https://img.shields.io/badge/HTML-0%20errors-brightgreen)
 ![CSS Validation](https://img.shields.io/badge/CSS-0%20errors-brightgreen)
@@ -13,6 +13,30 @@
 **[Repository](https://github.com/andrii-dolzhenko/express-homework-07-mongodb-crud) · [Static Demo](https://andrii-dolzhenko.github.io/express-homework-07-mongodb-crud/)**
 
 The GitHub Pages demo is a static preview with sample documents. Run the application locally to access live MongoDB Atlas data, CRUD operations, authentication, and server-side sessions.
+
+## Contents
+
+- [Overview](#overview)
+- [Homework Requirements](#homework-requirements)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Installation](#installation)
+- [MongoDB Atlas Configuration](#mongodb-atlas-configuration)
+- [Running the Application](#running-the-application)
+- [Interactive MongoDB Workspace](#interactive-mongodb-workspace)
+- [API Reference](#api-reference)
+- [Request and Response Examples](#request-and-response-examples)
+- [Server-Rendered Database Library](#server-rendered-database-library)
+- [Existing REST API](#existing-rest-api)
+- [Authentication, Sessions, and Theme](#authentication-sessions-and-theme)
+- [Automated Testing](#automated-testing)
+- [Quality Assurance](#quality-assurance)
+- [Static GitHub Pages Preview](#static-github-pages-preview)
+- [Continuous Integration](#continuous-integration)
+- [Project Structure](#project-structure)
+- [Security and Limitations](#security-and-limitations)
+- [License](#license)
 
 ## Overview
 
@@ -57,7 +81,7 @@ All seven write operations use the native MongoDB Node.js Driver without an ODM.
 - **Server-side rendering:** responsive Pug and EJS pages.
 - **Light/Dark Mode:** cookie-persisted appearance in the live application.
 - **Static preview:** GitHub Pages-compatible interface with explicitly labelled sample documents.
-- **Automated testing:** 386 tests across 26 test files.
+- **Automated testing:** 387 tests across 26 test files.
 - **Data integrity:** live verification of the original MongoDB documents after CRUD testing.
 
 ## Technology Stack
@@ -362,7 +386,7 @@ All other controllers listed above are located in `src/controllers/databaseArtic
 | `category` | String | 1-60 characters |
 | `author` | String | 1-100 characters |
 
-Text is trimmed before validation and persistence.
+Text is trimmed before validation and persistence. Length limits use JavaScript UTF-16 code units (`String.length`), not grapheme counts.
 
 Full creation and replacement requests require all four text fields.
 
@@ -676,6 +700,7 @@ The search controller calls:
 ```javascript
 collection
   .find(validatedFilter, {
+    sort: { _id: 1 },
     projection: validatedProjection
   })
   .limit(100)
@@ -795,6 +820,81 @@ curl -i -b "$COOKIE_JAR" \
 rm -f "$COOKIE_JAR"
 ```
 
+### Executable CRUD smoke test
+
+Run this Bash script against the local Express server and a disposable coursework database. It requires `curl` and Node.js. It creates a uniquely labelled group of temporary articles, checks the HTTP status of each request, and deletes only that group. Stop on any error; if a write fails, inspect the database for the printed author before retrying. Do not run against production data.
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+BASE=http://127.0.0.1:3000
+ROUTE="$BASE/articles/database"
+COOKIE_JAR=$(mktemp)
+RESPONSE=$(mktemp)
+trap 'rm -f "$COOKIE_JAR" "$RESPONSE"' EXIT
+chmod 600 "$COOKIE_JAR" "$RESPONSE"
+RUN_ID=$(node -e 'console.log(require("node:crypto").randomUUID())')
+AUTHOR="HW07 smoke $RUN_ID"
+printf 'Temporary author: %s\n' "$AUTHOR"
+
+request() {
+  local expected="$1" method="$2" url="$3" status
+  shift 3
+  status=$(curl -sS --max-time 30 -o "$RESPONSE" -w '%{http_code}' \
+    -b "$COOKIE_JAR" -c "$COOKIE_JAR" -X "$method" \
+    -H 'Content-Type: application/json' \
+    -H 'X-Database-Request: true' "$@" "$url")
+  cat "$RESPONSE" >&2
+  printf '\nHTTP %s\n' "$status" >&2
+  test "$status" = "$expected"
+}
+
+request 201 POST "$BASE/auth/register" --data \
+  "{\"email\":\"hw07-$RUN_ID@example.com\",\"password\":\"ExampleOnly123!\"}"
+
+# insertOne
+request 201 POST "$ROUTE" --data \
+  "{\"title\":\"Smoke one\",\"description\":\"Temporary article\",\"category\":\"Temporary\",\"author\":\"$AUTHOR\"}"
+ID=$(node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); if (!/^[a-f0-9]{24}$/i.test(r.insertedId)) process.exit(1); console.log(r.insertedId)' "$RESPONSE")
+
+# insertMany
+request 201 POST "$ROUTE/many" --data \
+  "[{\"title\":\"Smoke two\",\"description\":\"Temporary article\",\"category\":\"Temporary\",\"author\":\"$AUTHOR\"},{\"title\":\"Smoke three\",\"description\":\"Temporary article\",\"category\":\"Temporary\",\"author\":\"$AUTHOR\"}]"
+
+# updateOne
+request 200 PATCH "$ROUTE/$ID" --data '{"title":"Smoke updated"}'
+
+# updateMany
+request 200 PATCH "$ROUTE/many" --data \
+  "{\"filter\":{\"author\":\"$AUTHOR\",\"category\":\"Temporary\"},\"update\":{\"category\":\"Updated\"}}"
+
+# replaceOne
+request 200 PUT "$ROUTE/$ID" --data \
+  "{\"title\":\"Smoke replacement\",\"description\":\"Replacement article\",\"category\":\"Updated\",\"author\":\"$AUTHOR\"}"
+
+# find and projection
+curl -fsS --max-time 30 -G "$ROUTE/search" \
+  --data-urlencode "author=$AUTHOR" \
+  --data-urlencode 'fields=title,category,-_id'
+printf '\n'
+
+# deleteOne
+request 200 DELETE "$ROUTE/$ID"
+
+# deleteMany (only this run's documents)
+request 200 DELETE "$ROUTE/many" --data \
+  "{\"filter\":{\"author\":\"$AUTHOR\"}}"
+
+# Verify cleanup
+curl -fsS --max-time 30 -G "$ROUTE/search" \
+  --data-urlencode "author=$AUTHOR" -o "$RESPONSE"
+node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); require("node:assert/strict").deepEqual(r,{count:0,documents:[]}); console.log("Cleanup: PASS")' "$RESPONSE"
+request 204 POST "$BASE/auth/logout"
+BASH
+```
+
+Expected successful write results are shown in the examples above. The script checks HTTP statuses and final cleanup; it is not a substitute for the automated regression suite.
+
 ## Server-Rendered Database Library
 
 **GET `/articles/database`**
@@ -809,7 +909,9 @@ An empty collection displays an informative empty state.
 
 Database values are escaped by EJS before rendering.
 
-The HTML library uses `toArray()` for the small educational collection. The separate JSON search endpoint limits its result set to 100 documents.
+Both HTML and JSON reads return up to 100 documents ordered by ObjectId. Counts describe displayed or returned documents, not the total collection size.
+
+`find()` returns a cursor. `toArray()` materializes its results in memory and is convenient for these bounded educational result sets. Larger workloads can use cursor iteration or pagination instead.
 
 ## Existing REST API
 
@@ -911,8 +1013,8 @@ yarn test:coverage
 | MongoDB security hardening | 10 |
 | Database workspace rendering | 8 |
 | Session and UX improvements | 8 |
-| Database client behaviour | 22 |
-| **Total** | **386** |
+| Database client behaviour | 23 |
+| **Total** | **387** |
 | **Test files** | **26** |
 
 ### Homework 07 test files
@@ -938,7 +1040,7 @@ No real Atlas connection, database password, or `.env` file is required to run t
 
 ### Code coverage
 
-Coverage verified on December 3, 2026 using Vitest 5.1.2 with the V8 provider:
+Coverage verified on December 4, 2026 using Vitest 5.1.2 with the V8 provider:
 
 | Metric | Coverage |
 |---|---:|
@@ -959,7 +1061,7 @@ Coverage verified on December 3, 2026 using Vitest 5.1.2 with the V8 provider:
 
 These results apply to the files included in the Vitest coverage report.
 
-Client-side behaviour is additionally verified through 22 dedicated tests.
+Client-side behaviour is additionally verified through 23 dedicated tests.
 
 ### HTML and CSS validation
 
@@ -969,13 +1071,17 @@ Client-side behaviour is additionally verified through 22 dedicated tests.
 | W3C CSS Validator - 3 stylesheets | 0 errors |
 | JavaScript syntax validation | Passed |
 | Static preview validation | 10 HTML pages passed |
-| Automated regression suite | 386/386 passed |
+| Automated regression suite | 387/387 passed |
 
-Validation was performed on December 3, 2026.
+Final HTML/CSS validation was performed on December 4, 2026, after pre-submission hardening. All 10 generated HTML pages passed the W3C Nu HTML Checker, and all three stylesheets were manually verified using the W3C CSS Validator.
 
 ### Live MongoDB verification
 
 Live testing was performed using the interactive workspace connected to MongoDB Atlas.
+
+On December 4, 2026, the executable CRUD smoke test documented in this README was successfully run against MongoDB Atlas. All seven write operations, dynamic projection, authentication, logout, and temporary document cleanup produced the expected results.
+
+A subsequent independent read-only verification confirmed that all three original documents retained their exact ObjectIds and field values, with no unexpected or temporary documents remaining.
 
 The scenario covered:
 
@@ -1009,7 +1115,7 @@ yarn audit --groups dependencies
 yarn audit
 ```
 
-Verified on December 3, 2026:
+Verified on December 4, 2026:
 
 | Audit | Packages audited | Reported vulnerabilities |
 |---|---:|---:|
@@ -1154,13 +1260,13 @@ The tree highlights the main project components.
 - Field allowlists prevent arbitrary MongoDB operators and mass assignment.
 - ObjectIds must contain exactly 24 hexadecimal characters.
 - Bulk filters cannot be empty.
-- Updates and replacements do not perform upserts.
+- Updates and replacements explicitly disable upserts: creation belongs to POST routes, while missing single-document targets return HTTP 404.
 - MongoDB JSON request bodies are limited to 1 MB.
 - Bulk insertion is limited to 50 documents per request.
 - JSON search responses are limited to 100 documents.
 - Ordered batch insertion can partially succeed before an error occurs.
 - Multi-document operations are not transactional.
-- The application does not automatically repeat unsuccessful write requests.
+- The application does not automatically repeat unsuccessful write requests. The MongoDB driver may retry eligible writes according to its `retryWrites=true` configuration. Check the database before manually retrying an uncertain write.
 - The local `.env` file is excluded from version control.
 - EJS escapes database values before rendering.
 - Passwords are hashed using bcryptjs.
@@ -1169,7 +1275,7 @@ The tree highlights the main project components.
 - Authenticated users share the same coursework database workspace.
 - The application does not implement per-document ownership or role-based access control.
 - Legacy Basic authorization middleware is a coursework demonstration.
-- The HTML article library is intended for a small collection.
+- The HTML article library displays up to 100 documents, ordered by ObjectId.
 - Production deployment would require persistent account and session storage, HTTPS, stronger authorization, rate limiting, and additional security controls.
 - GitHub Pages is a static visual preview, not a live backend deployment.
 

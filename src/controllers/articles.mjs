@@ -36,6 +36,8 @@ export async function listDatabaseArticles(req, res) {
   try {
     const documents = await database.collection('articles')
       .find({}, {
+        sort: { _id: 1 },
+        limit: 100,
         projection: {
           _id: 1,
           title: 1,
